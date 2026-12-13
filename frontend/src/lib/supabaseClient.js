@@ -5,13 +5,14 @@ import { createClient } from "@supabase/supabase-js";
 const vpsUrl = process.env.REACT_APP_SUPABASE_VPS_URL;
 const vpsAnonKey = process.env.REACT_APP_SUPABASE_VPS_ANON_KEY;
 
-// Koneksi Cloud lama untuk Production
+// Koneksi Supabase Cloud untuk Production
 const cloudUrl = process.env.REACT_APP_SUPABASE_URL;
 const cloudAnonKey = process.env.REACT_APP_SUPABASE_ANON_KEY;
 
-// Jika variabel VPS tersedia, gunakan VPS.
-// Jika tidak, gunakan Cloud lama.
-const useVPS = Boolean(vpsUrl && vpsAnonKey);
+// Pilih koneksi berdasarkan environment
+const useVPS =
+  process.env.REACT_APP_SUPABASE_VPS_URL &&
+  process.env.REACT_APP_SUPABASE_VPS_ANON_KEY;
 
 const url = useVPS ? vpsUrl : cloudUrl;
 const anonKey = useVPS ? vpsAnonKey : cloudAnonKey;
