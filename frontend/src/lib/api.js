@@ -1,254 +1,109 @@
-import { createClient } from "@supabase/supabase-js";
-import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabaseClient";
+// Lapisan data Aurora — semua fungsi mempertahankan NAMA dan SHAPE yang sama
+// dengan versi Supabase (PostgREST / RPC), hanya transportnya yang diganti HTTP.
+//
+// Shape list  -> array, shape detail -> objek/null (sama seperti `.single()` /
+// `.maybeSingle()` PostgREST). Error selalu berupa Error berisi `.message`
+// persis string legacy (not_available:…, booking_locked:, dst).
 
-const throwOn = ({ data, error }) => {
-  if (error) throw error;
-  return data;
-};
+import { apiFetch, uploadFile } from "./apiClient";
 
 /* ------------------------------ Categories ------------------------------ */
-export const listCategories = () =>
-  supabase.from("categories").select("*").order("name").then(throwOn);
+export const listCategories = () => apiFetch("/categories");
 
 export const createCategory = (payload) =>
-  supabase.from("categories").insert(payload).select().single().then(throwOn);
+  apiFetch("/categories", { method: "POST", body: payload });
 
 export const updateCategory = (id, payload) =>
-  supabase
-    .from("categories")
-    .update(payload)
-    .eq("id", id)
-    .select()
-    .single()
-    .then(throwOn);
+  apiFetch(`/categories/${id}`, { method: "PUT", body: payload });
 
 export const deleteCategory = (id) =>
-  supabase.from("categories").delete().eq("id", id).then(throwOn);
+  apiFetch(`/categories/${id}`, { method: "DELETE" });
 
 /* ------------------------------ Products -------------------------------- */
-export const listProducts = () =>
-  supabase
-    .from("products")
-    .select("*, category:categories(id,name)")
-    .order("created_at", { ascending: false })
-    .then(throwOn);
+export const listProducts = () => apiFetch("/products");
 
-export const getProduct = (id) =>
-  supabase
-    .from("products")
-    .select("*, category:categories(id,name)")
-    .eq("id", id)
-    .single()
-    .then(throwOn);
+export const getProduct = (id) => apiFetch(`/products/${id}`);
 
 export const createProduct = (payload) =>
-  supabase.from("products").insert(payload).select().single().then(throwOn);
+  apiFetch("/products", { method: "POST", body: payload });
 
 export const updateProduct = (id, payload) =>
-  supabase
-    .from("products")
-    .update(payload)
-    .eq("id", id)
-    .select()
-    .single()
-    .then(throwOn);
+  apiFetch(`/products/${id}`, { method: "PUT", body: payload });
 
 export const deleteProduct = (id) =>
-  supabase.from("products").delete().eq("id", id).then(throwOn);
+  apiFetch(`/products/${id}`, { method: "DELETE" });
+
+/** Unggah foto produk -> public/uploads/products/<uuid>.<ext> */
+export const uploadProductPhoto = (file) => uploadFile("/products/photo", file);
 
 /* ------------------------------ Inventory ------------------------------- */
-export const listInventory = () =>
-  supabase
-    .from("inventory_items")
-    .select(
-      "*, product:products(id,name,product_code,rental_price)"
-    )
-    .order("created_at", { ascending: false })
-    .then(throwOn);
+export const listInventory = () => apiFetch("/inventory");
 
 export const listInventoryByProduct = (productId) =>
-  supabase
-    .from("inventory_items")
-    .select("*")
-    .eq("product_id", productId)
-    .order("sku")
-    .then(throwOn);
+  apiFetch(`/inventory/by-product/${productId}`);
 
 export const createInventory = (payload) =>
-  supabase
-    .from("inventory_items")
-    .insert(payload)
-    .select()
-    .single()
-    .then(throwOn);
+  apiFetch("/inventory", { method: "POST", body: payload });
 
 export const updateInventory = (id, payload) =>
-  supabase
-    .from("inventory_items")
-    .update(payload)
-    .eq("id", id)
-    .select()
-    .single()
-    .then(throwOn);
+  apiFetch(`/inventory/${id}`, { method: "PUT", body: payload });
 
 export const deleteInventory = (id) =>
-  supabase.from("inventory_items").delete().eq("id", id).then(throwOn);
+  apiFetch(`/inventory/${id}`, { method: "DELETE" });
 
 /* ------------------------------ Customers ------------------------------- */
-export const listCustomers = () =>
-  supabase
-    .from("customers")
-    .select("*")
-    .order("created_at", { ascending: false })
-    .then(throwOn);
+export const listCustomers = () => apiFetch("/customers");
 
-export const getCustomer = (id) =>
-  supabase
-    .from("customers")
-    .select("*")
-    .eq("id", id)
-    .single()
-    .then(throwOn);
+export const getCustomer = (id) => apiFetch(`/customers/${id}`);
 
 export const createCustomer = (payload) =>
-  supabase
-    .from("customers")
-    .insert(payload)
-    .select()
-    .single()
-    .then(throwOn);
+  apiFetch("/customers", { method: "POST", body: payload });
 
 export const updateCustomer = (id, payload) =>
-  supabase
-    .from("customers")
-    .update(payload)
-    .eq("id", id)
-    .select()
-    .single()
-    .then(throwOn);
+  apiFetch(`/customers/${id}`, { method: "PUT", body: payload });
 
 export const deleteCustomer = (id) =>
-  supabase.from("customers").delete().eq("id", id).then(throwOn);
+  apiFetch(`/customers/${id}`, { method: "DELETE" });
 
-export const customerHistory = async (id) => {
-  const [bookings, rentals, payments, invoices] = await Promise.all([
-    supabase
-      .from("bookings")
-      .select("*")
-      .eq("customer_id", id)
-      .order("created_at", { ascending: false })
-      .then(throwOn),
-
-    supabase
-      .from("rentals")
-      .select("*")
-      .eq("customer_id", id)
-      .order("created_at", { ascending: false })
-      .then(throwOn),
-
-    supabase
-      .from("payments")
-      .select("*")
-      .eq("customer_id", id)
-      .order("created_at", { ascending: false })
-      .then(throwOn),
-
-    supabase
-      .from("invoices")
-      .select("*")
-      .eq("customer_id", id)
-      .order("created_at", { ascending: false })
-      .then(throwOn),
-  ]);
-
-  return {
-    bookings,
-    rentals,
-    payments,
-    invoices,
-  };
-};
+export const customerHistory = (id) => apiFetch(`/customers/${id}/history`);
 
 /* -------------------------------- Bookings -------------------------------- */
-export const listBookings = () =>
-  supabase
-    .from("bookings")
-    .select("*, customer:customers(id,name,phone)")
-    .order("created_at", { ascending: false })
-    .then(throwOn);
+export const listBookings = () => apiFetch("/bookings");
 
-export const getBooking = (id) =>
-  supabase
-    .from("bookings")
-    .select(
-      "*, customer:customers(*), items:booking_items(*, product:products(id,name,product_code), inventory:inventory_items(id,sku))"
-    )
-    .eq("id", id)
-    .single()
-    .then(throwOn);
+export const getBooking = (id) => apiFetch(`/bookings/${id}`);
 
 export const createBooking = (payload) =>
-  supabase.rpc("create_booking", { p: payload }).then(throwOn);
+  apiFetch("/bookings", { method: "POST", body: payload });
 
-/* Edit Booking + cek availability di Supabase */
+/* Edit Booking + cek availability di server */
 export const updateBooking = (bookingId, payload) =>
-  supabase
-    .rpc("update_booking", {
-      p_booking_id: bookingId,
-      p: payload,
-    })
-    .then(throwOn);
+  apiFetch(`/bookings/${bookingId}`, { method: "PUT", body: payload });
 
 /*
- * BARU:
  * Menyimpan informasi Ambil di Toko / Paket Kiriman.
- *
  * Tidak mengubah item booking, stok, atau availability.
  */
 export const updateBookingShipping = (bookingId, payload) =>
-  supabase
-    .from("bookings")
-    .update(payload)
-    .eq("id", bookingId)
-    .select()
-    .single()
-    .then(throwOn);
+  apiFetch(`/bookings/${bookingId}/shipping`, { method: "PATCH", body: payload });
 
 export const updateBookingStatus = (id, status) =>
-  supabase
-    .from("bookings")
-    .update({ status })
-    .eq("id", id)
-    .select()
-    .single()
-    .then(throwOn);
+  apiFetch(`/bookings/${id}/status`, { method: "PATCH", body: { status } });
 
-/* Cancel Booking melalui RPC terpusat.
- * Tidak menghapus payment/DP; invoice dibatalkan di Supabase.
+/* Cancel Booking melalui endpoint terpusat.
+ * Tidak menghapus payment/DP; invoice dibatalkan di server.
  */
 export const cancelBooking = (bookingId) =>
-  supabase
-    .rpc("cancel_booking", {
-      p_booking_id: bookingId,
-    })
-    .then(throwOn);
+  apiFetch(`/bookings/${bookingId}/cancel`, { method: "POST" });
 
-export const checkAvailability = (
-  productId,
-  startDate,
-  endDate
-) =>
-  supabase
-    .rpc("check_availability", {
-      p_product_id: productId,
-      p_start: startDate,
-      p_end: endDate,
-    })
-    .then(throwOn);
+export const checkAvailability = (productId, startDate, endDate) =>
+  apiFetch("/availability/check", {
+    method: "POST",
+    body: { product_id: productId, start_date: startDate, end_date: endDate },
+  });
 
 /* ---------------------------- Availability ------------------------------ */
 
-// Cache ringan di memori browser untuk menghindari RPC identik berulang.
+// Cache ringan di memori browser untuk menghindari request identik berulang.
 // Cache hanya berlaku selama tab aplikasi masih hidup dan otomatis kedaluwarsa.
 const availabilityCache = new Map();
 const availabilityInFlight = new Map();
@@ -289,13 +144,9 @@ const readCachedRpc = async ({ cache, inFlight, key, ttlMs, load, force = false 
   return request;
 };
 
-// Ketersediaan katalog: cache singkat 30 detik untuk mengurangi RPC berulang.
+// Ketersediaan katalog: cache singkat 30 detik untuk menghindari request berulang.
 // Gunakan { force: true } untuk meminta data terbaru, misalnya tombol refresh.
-export const catalogAvailability = (
-  startDate,
-  endDate,
-  { force = false } = {}
-) => {
+export const catalogAvailability = (startDate, endDate, { force = false } = {}) => {
   const key = `${startDate}:${endDate}`;
   return readCachedRpc({
     cache: availabilityCache,
@@ -304,16 +155,14 @@ export const catalogAvailability = (
     ttlMs: 30 * 1000,
     force,
     load: () =>
-      supabase
-        .rpc("catalog_availability", {
-          p_start: startDate,
-          p_end: endDate,
-        })
-        .then(throwOn),
+      apiFetch("/availability/catalog", {
+        method: "POST",
+        body: { start_date: startDate, end_date: endDate },
+      }),
   });
 };
 
-// Jadwal per unit: cache 2 menit per produk dan bulan.
+// Jadwal per unit: cache 2 menit per produk dan tanggal.
 // Data jadwal bersifat informatif; submit pengajuan tetap melakukan cek terbaru.
 export const productSchedule = (productId, startDate, endDate, { force = false } = {}) => {
   const key = `${productId}:${startDate}:${endDate}`;
@@ -324,269 +173,111 @@ export const productSchedule = (productId, startDate, endDate, { force = false }
     ttlMs: 2 * 60 * 1000,
     force,
     load: () =>
-      supabase.rpc("product_schedule_public", {
-        p_product_id: productId,
-        p_start: startDate,
-        p_end: endDate,
-      }).then(throwOn),
+      apiFetch("/availability/schedule", {
+        method: "POST",
+        body: { product_id: productId, start_date: startDate, end_date: endDate },
+      }),
   });
 };
 
 // Katalog publik
-export const publicCatalog = () =>
-  supabase.rpc("public_catalog").then(throwOn);
+export const publicCatalog = () => apiFetch("/public/catalog");
 
 /* -------------------------------- Rentals -------------------------------- */
-export const listRentals = () =>
-  supabase
-    .from("rentals")
-    .select("*, customer:customers(id,name,phone)")
-    .order("created_at", { ascending: false })
-    .then(throwOn);
+export const listRentals = () => apiFetch("/rentals");
 
-export const getRental = (id) =>
-  supabase
-    .from("rentals")
-    .select(
-      "*, customer:customers(*), items:rental_items(*, product:products(id,name,product_code), inventory:inventory_items(id,sku))"
-    )
-    .eq("id", id)
-    .single()
-    .then(throwOn);
+export const getRental = (id) => apiFetch(`/rentals/${id}`);
 
-export const checkoutRental = (
-  bookingId,
-  pickupDate
-) =>
-  supabase
-    .rpc("checkout_rental", {
-      p_booking_id: bookingId,
-      p_pickup: pickupDate,
-    })
-    .then(throwOn);
+export const checkoutRental = (bookingId, pickupDate) =>
+  apiFetch(`/bookings/${bookingId}/checkout`, {
+    method: "POST",
+    body: pickupDate ? { pickup_date: pickupDate } : {},
+  });
 
-export const returnRental = (payload) =>
-  supabase
-    .rpc("return_rental", { p: payload })
-    .then(throwOn);
+export const returnRental = (payload) => {
+  const { rental_id: rentalId, ...body } = payload || {};
+  return apiFetch(`/rentals/${rentalId}/return`, { method: "POST", body });
+};
 
 /* ------------------------------- Invoices ------------------------------- */
-export const listInvoices = () =>
-  supabase
-    .from("invoices")
-    .select(
-      "*, customer:customers(id,name,phone,address)"
-    )
-    .order("created_at", { ascending: false })
-    .then(throwOn);
+export const listInvoices = () => apiFetch("/invoices");
 
-export const getInvoice = (id) =>
-  supabase
-    .from("invoices")
-    .select(
-      "*, customer:customers(*), booking:bookings(*, items:booking_items(*, product:products(id,name,product_code))), payments:payments(*)"
-    )
-    .eq("id", id)
-    .single()
-    .then(throwOn);
+export const getInvoice = (id) => apiFetch(`/invoices/${id}`);
 
 /*
  * Mengambil invoice berdasarkan booking.
  * Digunakan POS ketika melanjutkan booking.
  */
 export const getInvoiceByBooking = (bookingId) =>
-  supabase
-    .from("invoices")
-    .select("*")
-    .eq("booking_id", bookingId)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle()
-    .then(throwOn);
+  apiFetch(`/invoices/booking/${bookingId}`);
 
 /* ------------------------------- Payments ------------------------------ */
-export const listPayments = () =>
-  supabase
-    .from("payments")
-    .select(
-      "*, customer:customers(id,name), invoice:invoices(id,invoice_number)"
-    )
-    .order("created_at", { ascending: false })
-    .then(throwOn);
+export const listPayments = () => apiFetch("/payments");
 
 export const addPayment = (payload) =>
-  supabase.rpc("add_payment", { p: payload }).then(throwOn);
+  apiFetch("/payments", { method: "POST", body: payload });
 
 /* ---------------------------- Stock movements --------------------------- */
-export const listStockMovements = () =>
-  supabase
-    .from("stock_movements")
-    .select(
-      "*, product:products(id,name), inventory:inventory_items(id,sku)"
-    )
-    .order("created_at", { ascending: false })
-    .limit(200)
-    .then(throwOn);
+export const listStockMovements = () => apiFetch("/stock-movements");
 
 export const createStockMovement = (payload) =>
-  supabase
-    .from("stock_movements")
-    .insert(payload)
-    .select()
-    .single()
-    .then(throwOn);
+  apiFetch("/stock-movements", { method: "POST", body: payload });
 
 /* ------------------------------- Dashboard ------------------------------ */
-export const dashboardStats = () =>
-  supabase.rpc("dashboard_stats").then(throwOn);
+export const dashboardStats = () => apiFetch("/dashboard/stats");
 
 /* ------------------------------ Audit logs ------------------------------ */
-export const listAuditLogs = () =>
-  supabase
-    .from("audit_logs")
-    .select("*")
-    .order("created_at", { ascending: false })
-    .limit(200)
-    .then(throwOn);
+export const listAuditLogs = () => apiFetch("/audit-logs");
 
 /* --------------------------------- Users -------------------------------- */
-export const listUsers = () =>
-  supabase
-    .from("profiles")
-    .select("*")
-    .order("created_at", { ascending: false })
-    .then(throwOn);
+export const listUsers = () => apiFetch("/users");
 
 export const updateUser = (id, payload) =>
-  supabase
-    .from("profiles")
-    .update(payload)
-    .eq("id", id)
-    .select()
-    .single()
-    .then(throwOn);
+  apiFetch(`/users/${id}`, { method: "PUT", body: payload });
 
 export const deleteUser = (id) =>
-  supabase
-    .from("profiles")
-    .delete()
-    .eq("id", id)
-    .then(throwOn);
+  apiFetch(`/users/${id}`, { method: "DELETE" });
 
-// Creates an auth user without disturbing the current admin session
-export const createUser = async ({
-  email,
-  password,
-  name,
-  role,
-  phone,
-}) => {
-  const tmp = createClient(
-    SUPABASE_URL,
-    SUPABASE_ANON_KEY,
-    {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-    }
-  );
-
-  const { data, error } = await tmp.auth.signUp({
-    email,
-    password,
-    options: {
-      data: {
-        name,
-        role,
-        phone,
-      },
-    },
+// Membuat user baru tanpa mengganggu sesi admin yang sedang login.
+export const createUser = ({ email, password, name, role, phone }) =>
+  apiFetch("/users", {
+    method: "POST",
+    body: { email, password, name, role, phone },
   });
 
-  if (error) throw error;
-
-  return data;
-};
-
 /* -------------------------------- Settings ------------------------------ */
-export const getSetting = (key) =>
-  supabase
-    .from("settings")
-    .select("*")
-    .eq("key", key)
-    .maybeSingle()
-    .then(throwOn);
+export const getSetting = (key) => apiFetch(`/settings/${encodeURIComponent(key)}`);
 
 export const saveSetting = (key, value) =>
-  supabase
-    .from("settings")
-    .upsert({
-      key,
-      value,
-      updated_at: new Date().toISOString(),
-    })
-    .select()
-    .single()
-    .then(throwOn);
+  apiFetch(`/settings/${encodeURIComponent(key)}`, {
+    method: "PUT",
+    body: { key, value },
+  });
 
 /* -------------------------------- Reports ------------------------------- */
 export const reportPayments = (start, end) =>
-  supabase
-    .from("payments")
-    .select("*, customer:customers(id,name)")
-    .gte("payment_date", start)
-    .lte("payment_date", end)
-    .order("payment_date")
-    .then(throwOn);
+  apiFetch("/reports/payments", { query: { start, end } });
 
 export const reportBookings = (start, end) =>
-  supabase
-    .from("bookings")
-    .select("*, customer:customers(id,name)")
-    .gte("booking_date", start)
-    .lte("booking_date", end)
-    .order("booking_date")
-    .then(throwOn);
+  apiFetch("/reports/bookings", { query: { start, end } });
 
 export const reportRentals = (start, end) =>
-  supabase
-    .from("rentals")
-    .select("*, customer:customers(id,name)")
-    .gte("pickup_date", start)
-    .lte("pickup_date", end)
-    .order("pickup_date")
-    .then(throwOn);
+  apiFetch("/reports/rentals", { query: { start, end } });
 
 /* -------------------------- Customer Requests -------------------------- */
 
-// Mengirim pengajuan sewa dari formulir pelanggan.
+// Mengirim pengajuan sewa dari formulir pelanggan (tanpa login).
 // Tidak membuat booking, invoice, pembayaran, atau mengubah stok.
 export const submitCustomerRequest = (payload) =>
-  supabase
-    .rpc("submit_customer_request", {
-      p_data: payload,
-    })
-    .then(throwOn);
+  apiFetch("/customer-requests", { method: "POST", body: payload });
 
 // Mengambil daftar pengajuan untuk admin.
 export const getCustomerRequests = (status = null) =>
-  supabase
-    .rpc("admin_list_customer_requests", {
-      p_status: status || null,
-    })
-    .then(throwOn);
+  apiFetch("/customer-requests", { query: { status: status || undefined } });
 
 // Menyetujui atau menolak pengajuan pelanggan.
-export const processCustomerRequest = (
-  requestId,
-  action,
-  rejectionReason = null
-) =>
-  supabase
-    .rpc("admin_process_customer_request", {
-      p_request_id: requestId,
-      p_action: action,
-      p_rejection_reason: rejectionReason,
-    })
-    .then(throwOn);
+export const processCustomerRequest = (requestId, action, rejectionReason = null) =>
+  apiFetch(`/customer-requests/${requestId}/process`, {
+    method: "POST",
+    body: { action, rejection_reason: rejectionReason },
+  });

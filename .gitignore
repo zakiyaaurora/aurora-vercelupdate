@@ -84,6 +84,8 @@ frontend/node_modules/.cache/default-development/2.pack
 .env
 .env.*
 *.env
+# Laravel example env file must stay tracked
+!backend/.env.example
 credentials.json
 *.key
 .credentials

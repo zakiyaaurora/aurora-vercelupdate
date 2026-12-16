@@ -1,9 +1,9 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { useAsync } from "@/lib/hooks";
-import { supabase } from "@/lib/supabaseClient";
 import {
   listProducts, listCategories, createProduct, updateProduct, deleteProduct, checkAvailability, catalogAvailability,
+  uploadProductPhoto,
 } from "@/lib/api";
 import { todayISO, addDays, formatDateShort } from "@/lib/format";
 import { availabilityText } from "@/lib/availability";
@@ -73,15 +73,11 @@ export default function Katalog() {
     if (!file) return;
     setUploading(true);
     try {
-      const ext = file.name.split(".").pop();
-      const path = `products/${crypto.randomUUID()}.${ext}`;
-      const { error: upErr } = await supabase.storage.from("product-images").upload(path, file, { upsert: false });
-      if (upErr) throw upErr;
-      const { data: pub } = supabase.storage.from("product-images").getPublicUrl(path);
-      setForm((f) => ({ ...f, photo_url: pub.publicUrl }));
+      const { url } = await uploadProductPhoto(file);
+      setForm((f) => ({ ...f, photo_url: url }));
       toast.success("Foto berhasil diunggah");
     } catch (e) {
-      toast.error("Gagal unggah foto. Pastikan bucket 'product-images' publik sudah dibuat. " + (e.message || ""));
+      toast.error("Gagal unggah foto. " + (e.message || ""));
     } finally {
       setUploading(false);
     }

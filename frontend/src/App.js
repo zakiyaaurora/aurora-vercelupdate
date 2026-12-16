@@ -2,11 +2,9 @@
 import "@/App.css";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
-import { isSupabaseConfigured } from "@/lib/supabaseClient";
 import { AuthProvider } from "@/context/AuthContext";
 import ProtectedRoute from "@/routing/ProtectedRoute";
 import AppLayout from "@/components/AppLayout";
-import SetupRequired from "@/pages/SetupRequired";
 import Login from "@/pages/Login";
 import Dashboard from "@/pages/Dashboard";
 import Katalog from "@/pages/Katalog";
@@ -29,14 +27,6 @@ const page = (navKey, element) => (
 );
 
 function App() {
-  if (!isSupabaseConfigured) {
-    return (
-      <div className="App">
-        <SetupRequired />
-      </div>
-    );
-  }
-
   return (
     <div className="App">
       <BrowserRouter>

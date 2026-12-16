@@ -28,8 +28,10 @@ export default function Login() {
       navigate(from, { replace: true });
     } catch (err) {
       const msg = err?.message || "";
-      if (msg.toLowerCase().includes("invalid")) setError("Email atau kata sandi salah.");
-      else if (msg.toLowerCase().includes("confirm")) setError("Email belum dikonfirmasi. Nonaktifkan konfirmasi email di Supabase.");
+      const lower = msg.toLowerCase();
+      if (lower.includes("invalid")) setError("Email atau kata sandi salah.");
+      else if (lower.includes("not_authorized")) setError("Akun Anda dinonaktifkan. Hubungi admin.");
+      else if (lower.includes("too many") || lower.includes("throttl")) setError("Terlalu banyak percobaan. Coba lagi sebentar.");
       else setError(msg || "Gagal masuk. Coba lagi.");
     } finally {
       setBusy(false);
